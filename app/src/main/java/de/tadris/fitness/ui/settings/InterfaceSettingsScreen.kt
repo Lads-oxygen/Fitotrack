@@ -85,6 +85,7 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
 
     // --- Appearance ---
     var themeSetting by remember { mutableStateOf(prefs.themeSetting) }
+    var usePureBlack by remember { mutableStateOf(prefs.usePureBlack) }
     var useSystemColors by remember { mutableStateOf(prefs.useSystemColors) }
     var dateFormat by remember { mutableStateOf(prefs.dateFormatSetting) }
     var timeFormat by remember { mutableStateOf(prefs.timeFormatSetting) }
@@ -265,7 +266,19 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
                     onValueChange = { value ->
                         themeSetting = value
                         prefs.themeSetting = value
-                        Toast.makeText(context, R.string.hintRestart, Toast.LENGTH_LONG).show()
+                        instance.themes.updateDarkModeSetting()
+                    },
+                )
+            }
+
+            item {
+                SwitchSettingsItem(
+                    title = stringResource(R.string.pref_pure_black),
+                    supporting = stringResource(R.string.pref_pure_black_summary),
+                    checked = usePureBlack,
+                    onCheckedChange = { value ->
+                        usePureBlack = value
+                        prefs.usePureBlack = value
                     },
                 )
             }
@@ -278,7 +291,6 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
                         onCheckedChange = { value ->
                             useSystemColors = value
                             prefs.useSystemColors = value
-                            Toast.makeText(context, R.string.hintRestart, Toast.LENGTH_LONG).show()
                         },
                     )
                 }

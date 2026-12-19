@@ -68,7 +68,7 @@ public class FitoTrackThemes {
     }
 
     private int getThemeSetting() {
-        String setting = PreferenceManager.getDefaultSharedPreferences(context).getString("themeSetting", String.valueOf(THEME_SETTING_LIGHT));
+        String setting = PreferenceManager.getDefaultSharedPreferences(context).getString("themeSetting", String.valueOf(THEME_SETTING_AUTO));
         return Integer.parseInt(setting);
     }
 

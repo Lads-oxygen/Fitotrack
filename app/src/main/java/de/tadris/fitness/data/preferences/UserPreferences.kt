@@ -107,6 +107,8 @@ class UserPreferences(private val context: Context) : PreferenceProvider {
 
     var themeSetting by StringSharedPreference("themeSetting", "0")
 
+    var usePureBlack by BooleanSharedPreference("usePureBlack", false)
+
     var useSystemColors by BooleanSharedPreference("useSystemColors", false)
 
     var showOnLockScreen by BooleanSharedPreference("showOnLockScreen", false)

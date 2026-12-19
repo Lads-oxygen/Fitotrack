@@ -18,6 +18,8 @@
  */
 
 package de.tadris.fitness.ui.theme
+
+import android.content.SharedPreferences
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -27,10 +29,13 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import de.tadris.fitness.Instance
+import de.tadris.fitness.data.preferences.UserPreferences
 
 private val lightScheme = lightColorScheme(
     primary = primaryLight,
@@ -120,22 +125,31 @@ val unspecified_scheme = ColorFamily(
     Color.Unspecified, Color.Unspecified, Color.Unspecified, Color.Unspecified
 )
 
+private data class Appearance(val theme: String, val systemColors: Boolean, val pureBlack: Boolean)
+
+private fun UserPreferences.appearance() = Appearance(themeSetting, useSystemColors, usePureBlack)
+
 @Composable
 fun FitoTrackTheme(
     content: @Composable () -> Unit
 ) {
   val context = LocalContext.current
   val prefs = remember { Instance.getInstance(context).userPreferences }
-  val themeSetting = remember { prefs.themeSetting }
-  val useSystemColors = remember { prefs.useSystemColors }
-  val darkTheme = when (themeSetting) {
+  val appearance by produceState(remember(prefs) { prefs.appearance() }, prefs) {
+      val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+          value = prefs.appearance()
+      }
+      prefs.preferences.registerOnSharedPreferenceChangeListener(listener)
+      awaitDispose { prefs.preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+  }
+  val darkTheme = when (appearance.theme) {
       "1" -> true
       "2" -> false
       else -> isSystemInDarkTheme()
   }
 
   val colorScheme = when {
-      useSystemColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+      appearance.systemColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
           if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
       }
 
@@ -144,7 +158,15 @@ fun FitoTrackTheme(
   }
 
   MaterialTheme(
-    colorScheme = colorScheme,
+    colorScheme = if (darkTheme && appearance.pureBlack) {
+        // Keep raised surfaces distinct from the black canvas.
+        colorScheme.copy(
+            background = Color.Black,
+            surface = Color.Black,
+            surfaceDim = Color.Black,
+            surfaceContainerLowest = Color.Black,
+        )
+    } else colorScheme,
     typography = AppTypography,
     content = content
   )

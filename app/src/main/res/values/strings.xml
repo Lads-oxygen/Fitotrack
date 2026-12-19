@@ -596,6 +596,8 @@
     <string name="height_map">Height Map</string>
     <string name="bright_night">Bright Night</string>
     <string name="mondriaan">Mondriaan</string>
+    <string name="pref_pure_black">Pure black (AMOLED)</string>
+    <string name="pref_pure_black_summary">Use a black background in dark mode</string>
     <string name="pref_use_system_colors">Dynamic colors (Material You)</string>
     <string name="system_theme">System</string>
     <string name="light_theme">Light</string>
