@@ -19,7 +19,6 @@
 
 package de.tadris.fitness.ui.settings
 
-import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,7 +28,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
@@ -39,6 +40,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -60,8 +64,7 @@ import androidx.compose.ui.unit.dp
 import de.tadris.fitness.Instance
 import de.tadris.fitness.R
 import de.tadris.fitness.data.preferences.UserPreferences
-import de.tadris.fitness.util.unit.DistanceUnitSystem
-import java.text.NumberFormat
+import de.tadris.fitness.util.unit.DistanceUnitUtils
 import kotlin.math.roundToInt
 
 private data class VoiceAnnouncementPreference(
@@ -208,7 +211,7 @@ fun VoiceAnnouncementsSettingsScreen(onBack: () -> Unit) {
     if (showPaceDialog) {
         PaceControlDialog(
             prefs = prefs,
-            unitSystem = unitSystem,
+            units = instance.distanceUnitUtils,
             onDismiss = { showPaceDialog = false },
         )
     }
@@ -284,93 +287,62 @@ private fun SpeechConfigDialog(
 @Composable
 private fun PaceControlDialog(
     prefs: UserPreferences,
-    unitSystem: DistanceUnitSystem,
+    units: DistanceUnitUtils,
     onDismiss: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val speedUnit = unitSystem.speedUnit
-
-    var enableLower by remember { mutableStateOf(prefs.hasLowerTargetSpeedLimit()) }
-    var enableUpper by remember { mutableStateOf(prefs.hasUpperTargetSpeedLimit()) }
-    var lowerText by remember {
-        mutableStateOf(
-            if (prefs.hasLowerTargetSpeedLimit())
-                "%.2f".format(unitSystem.getSpeedFromMeterPerSecond(prefs.lowerTargetSpeedLimit.toDouble()))
-            else ""
-        )
+    val system = units.distanceUnitSystem
+    var pace by remember { mutableStateOf(prefs.usePaceForWarnings) }
+    var slow by remember {
+        mutableStateOf(LimitInput.from(prefs.lowerTargetSpeedLimit.takeIf { prefs.hasLowerTargetSpeedLimit() }, pace, system))
     }
-    var upperText by remember {
-        mutableStateOf(
-            if (prefs.hasUpperTargetSpeedLimit())
-                "%.2f".format(unitSystem.getSpeedFromMeterPerSecond(prefs.upperTargetSpeedLimit.toDouble()))
-            else ""
-        )
+    var fast by remember {
+        mutableStateOf(LimitInput.from(prefs.upperTargetSpeedLimit.takeIf { prefs.hasUpperTargetSpeedLimit() }, pace, system))
     }
+    val minimum = slow.speed(system)
+    val maximum = fast.speed(system)
+    val reversed = minimum != null && maximum != null && minimum > maximum
+    val valid = (!slow.enabled || minimum != null) && (!fast.enabled || maximum != null)
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.pref_announcements_pace_control_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.lowerPaceLimit), Modifier.weight(1f))
-                    Switch(
-                        checked = enableLower,
-                        onCheckedChange = { enableLower = it; if (!it) lowerText = "" },
-                    )
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    listOf(R.string.workoutSpeed, R.string.workoutPace).forEachIndexed { index, label ->
+                        val usePace = index == 1
+                        SegmentedButton(
+                            selected = pace == usePace,
+                            shape = SegmentedButtonDefaults.itemShape(index, 2),
+                            onClick = {
+                                if (pace != usePace) {
+                                    pace = usePace
+                                    slow = LimitInput.from(minimum, pace, system).copy(enabled = slow.enabled)
+                                    fast = LimitInput.from(maximum, pace, system).copy(enabled = fast.enabled)
+                                }
+                            },
+                        ) { Text(stringResource(label)) }
+                    }
                 }
-                OutlinedTextField(
-                    value = lowerText,
-                    onValueChange = { lowerText = it; if (it.isNotEmpty()) enableLower = true },
-                    enabled = enableLower,
-                    suffix = { Text(speedUnit) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.upperPaceLimit), Modifier.weight(1f))
-                    Switch(
-                        checked = enableUpper,
-                        onCheckedChange = { enableUpper = it; if (!it) upperText = "" },
-                    )
+                if (pace) Text(units.paceUnit, style = MaterialTheme.typography.labelLarge)
+                LimitField(R.string.ttsAboveTargetSpeed, fast, system.speedUnit) { fast = it }
+                LimitField(R.string.ttsBelowTargetSpeed, slow, system.speedUnit) { slow = it }
+                if (reversed) {
+                    Text(stringResource(R.string.invalidWarningRange), color = MaterialTheme.colorScheme.error)
                 }
-                OutlinedTextField(
-                    value = upperText,
-                    onValueChange = { upperText = it; if (it.isNotEmpty()) enableUpper = true },
-                    enabled = enableUpper,
-                    suffix = { Text(speedUnit) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                )
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                try {
-                    val nf = NumberFormat.getInstance()
-                    var lower = if (enableLower) unitSystem.getMeterPerSecondFromSpeed(
-                        nf.parse(lowerText)!!.toDouble()
-                    ).toFloat() else 0f
-                    var upper = if (enableUpper) unitSystem.getMeterPerSecondFromSpeed(
-                        nf.parse(upperText)!!.toDouble()
-                    ).toFloat() else Float.POSITIVE_INFINITY
-                    // Ensure lower <= upper
-                    val tmp = upper; upper = maxOf(lower, tmp); lower = minOf(lower, tmp)
-                    prefs.setHasLowerTargetSpeedLimit(enableLower)
-                    prefs.setHasUpperTargetSpeedLimit(enableUpper)
-                    if (enableLower) prefs.lowerTargetSpeedLimit = lower
-                    if (enableUpper) prefs.upperTargetSpeedLimit = upper
-                    onDismiss()
-                } catch (e: Exception) {
-                    Toast.makeText(context, R.string.invalidNumberFormat, Toast.LENGTH_LONG).show()
-                }
+            TextButton(enabled = valid && !reversed, onClick = {
+                prefs.usePaceForWarnings = pace
+                prefs.setHasLowerTargetSpeedLimit(slow.enabled)
+                prefs.setHasUpperTargetSpeedLimit(fast.enabled)
+                if (minimum != null) prefs.lowerTargetSpeedLimit = minimum
+                if (maximum != null) prefs.upperTargetSpeedLimit = maximum
+                onDismiss()
             }) {
                 Text(stringResource(R.string.okay))
             }
@@ -379,4 +351,52 @@ private fun PaceControlDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
+}
+
+@Composable
+private fun LimitField(
+    @StringRes title: Int,
+    input: LimitInput,
+    speedUnit: String,
+    onChange: (LimitInput) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(title), Modifier.weight(1f))
+        Switch(checked = input.enabled, onCheckedChange = { onChange(input.copy(enabled = it)) })
+    }
+    if (!input.enabled) return
+    if (input.seconds == null) {
+        OutlinedTextField(
+            value = input.value,
+            onValueChange = { onChange(input.copy(value = it, original = null)) },
+            suffix = { Text(speedUnit) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        )
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                modifier = Modifier.weight(1f),
+                value = input.value,
+                onValueChange = {
+                    if (it.all(Char::isDigit)) onChange(input.copy(value = it, original = null))
+                },
+                label = { Text(stringResource(R.string.paceMinutes)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            Text(":")
+            OutlinedTextField(
+                modifier = Modifier.weight(1f),
+                value = input.seconds,
+                onValueChange = {
+                    if (it.length <= 2 && it.all(Char::isDigit)) onChange(input.copy(seconds = it, original = null))
+                },
+                label = { Text(stringResource(R.string.paceSeconds)) },
+                isError = (input.seconds.toIntOrNull() ?: 0) > 59,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+        }
+    }
 }

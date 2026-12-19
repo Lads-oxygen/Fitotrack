@@ -553,7 +553,10 @@
     <string name="selectColoring">Select colouring</string>
     <string name="auto">Auto</string>
     <string name="noColoring">No coloring</string>
-    <string name="pref_announcements_pace_control_summary">Warn when below or above a specified speed</string>
+    <string name="pref_announcements_pace_control_summary">Warn when moving too fast or too slowly</string>
+    <string name="paceMinutes">Minutes</string>
+    <string name="paceSeconds">Seconds</string>
+    <string name="invalidWarningRange">The fast limit must be at least as fast as the slow limit.</string>
     <string name="pref_announcements_pace_control_title">Pace warnings</string>
     <string name="invalidNumberFormat">Invalid number format.</string>
     <string name="fileNotFound">File not found</string>

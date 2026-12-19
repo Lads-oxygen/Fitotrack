@@ -134,6 +134,8 @@ class UserPreferences(private val context: Context) : PreferenceProvider {
     var timeForCurrentSpeed
             by IntSharedPreference("timeForCurrentSpeed", 15)
 
+    var usePaceForWarnings by BooleanSharedPreference("usePaceForWarnings", false)
+
     fun hasLowerTargetSpeedLimit() =
         preferences.getBoolean("hasLowerTargetSpeedLimit", false)
 

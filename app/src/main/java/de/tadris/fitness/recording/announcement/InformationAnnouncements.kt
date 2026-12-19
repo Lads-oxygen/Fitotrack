@@ -20,11 +20,9 @@ package de.tadris.fitness.recording.announcement
 
 import android.content.Context
 import de.tadris.fitness.Instance
-import de.tadris.fitness.R
 import de.tadris.fitness.data.WorkoutCapability
 import de.tadris.fitness.data.WorkoutType
 import de.tadris.fitness.recording.event.AggregatedRecordingValuesEvent
-import de.tadris.fitness.recording.information.CurrentSpeed
 import de.tadris.fitness.recording.information.InformationManager
 
 class InformationAnnouncements(
@@ -38,10 +36,8 @@ class InformationAnnouncements(
     private var lastSpokenUpdateTime = 0L
     private var lastSpokenUpdateDistance = 0
     private var lastSpokenSpeedWarningTime = 0L
-    private var lowerTargetSpeedLimit = 0f
-    private var upperTargetSpeedLimit = 0f
-
     private val preferences = Instance.getInstance(context).userPreferences
+    private val warnings = PaceWarnings(context, preferences)
     private val intervalTime =
         (60 * 1000 * preferences.spokenUpdateTimePeriod).toLong() // in millis
     private val intervalInMeters =
@@ -50,15 +46,6 @@ class InformationAnnouncements(
         )
                 * preferences.spokenUpdateDistancePeriod).toInt()
     private val speedWarningIntervalTime = 1000L * 10
-
-    init {
-        if (preferences.hasLowerTargetSpeedLimit()) {
-            lowerTargetSpeedLimit = preferences.lowerTargetSpeedLimit
-        }
-        if (preferences.hasUpperTargetSpeedLimit()) {
-            upperTargetSpeedLimit = preferences.upperTargetSpeedLimit
-        }
-    }
 
     fun check() {
         if (!TTSController.isTtsAvailable) {
@@ -86,19 +73,11 @@ class InformationAnnouncements(
             if (speedWarningIntervalTime == 0L || info.activeDuration - lastSpokenSpeedWarningTime <= speedWarningIntervalTime) {
                 return
             }
-            val speed: Float = info.currentSpeed.toFloat()
-            if (speed == 0f) {
-                return;
-            }
-            if (lowerTargetSpeedLimit != 0f && lowerTargetSpeedLimit > speed) {
-                TTSController.speak(context.getString(R.string.ttsBelowTargetSpeed) + ".")
-                TTSController.speak(CurrentSpeed(context).getSpokenText(info))
-                lastSpokenSpeedWarningTime = info.activeDuration
-            } else if (upperTargetSpeedLimit != 0f && upperTargetSpeedLimit < speed) {
-                TTSController.speak(context.getString(R.string.ttsAboveTargetSpeed) + ".")
-                TTSController.speak(CurrentSpeed(context).getSpokenText(info))
-                lastSpokenSpeedWarningTime = info.activeDuration
-            }
+            val values = info
+            val warning = warnings.limits.warning(values.currentSpeed.toFloat()) ?: return
+            TTSController.speak(context.getString(warning) + ".")
+            warnings.metric.getSpokenText(values)?.let { TTSController.speak(it) }
+            lastSpokenSpeedWarningTime = values.activeDuration
         }
     }
 
