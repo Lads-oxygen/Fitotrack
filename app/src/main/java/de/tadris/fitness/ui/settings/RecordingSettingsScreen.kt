@@ -50,8 +50,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.tadris.fitness.Instance
 import de.tadris.fitness.R
+import de.tadris.fitness.data.WorkoutCapability
+import de.tadris.fitness.data.WorkoutType
 import de.tadris.fitness.recording.announcement.TTSController
 import de.tadris.fitness.recording.event.TTSReadyEvent
+import de.tadris.fitness.recording.information.InformationManager
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -65,6 +68,18 @@ fun RecordingSettingsScreen(
 ) {
     val context = LocalContext.current
     val prefs = remember { Instance.getInstance(context).userPreferences }
+
+    val fields = prefs.recordingScreenInformationPreferences
+    val gps = WorkoutCapability.GPS.id
+    val metrics = remember(context) {
+        // Only offer metrics shared by all GPS workouts.
+        val gpsWorkout = WorkoutType().apply { capabilities = gps }
+        InformationManager(gpsWorkout, context).displayableInformation
+    }
+    val positions = listOf(
+        R.string.recordingTopLeft, R.string.recordingTopRight,
+        R.string.recordingBottomLeft, R.string.recordingBottomRight,
+    )
 
     // TTS availability — register on EventBus before creating TTSController so we don't miss the event
     var ttsAvailable by remember { mutableStateOf(false) }
@@ -155,6 +170,23 @@ fun RecordingSettingsScreen(
                     supporting = stringResource(R.string.askForCommentSummary),
                     checked = askForComment,
                     onCheckedChange = { askForComment = it; prefs.askForComment = it },
+                )
+            }
+
+            item {
+                SettingsCategory(title = stringResource(R.string.gpsRecordingFields))
+            }
+            items(positions.size) { slot ->
+                var selected by remember { mutableStateOf(fields.getIdOfDisplayedInformation(gps, slot)) }
+                ListPreferenceItem(
+                    title = stringResource(positions[slot]),
+                    entries = metrics.map { it.getTitle() }.toTypedArray(),
+                    entryValues = metrics.map { it.id }.toTypedArray(),
+                    selectedValue = selected,
+                    onValueChange = { id ->
+                        fields.setIdOfDisplayedInformation(gps, slot, id)
+                        selected = id
+                    },
                 )
             }
 

@@ -284,6 +284,13 @@
     <string name="intervalSets">Interval Sets</string>
     <string name="currentSpeed">Current Speed</string>
     <string name="currentPace">Current Pace</string>
+    <string name="avgPaceInMotion">Avg. Pace (in Motion)</string>
+    <string name="avgPaceTotal">Avg. Pace (Total)</string>
+    <string name="gpsRecordingFields">GPS recording fields</string>
+    <string name="recordingTopLeft">Top left</string>
+    <string name="recordingTopRight">Top right</string>
+    <string name="recordingBottomLeft">Bottom left</string>
+    <string name="recordingBottomRight">Bottom right</string>
     <string name="hintAddWorkout">Click on the plus icon to record or enter a workout</string>
     <string name="enterDescription">Enter a description</string>
     <string name="avgSpeedInMotion">Avg. Speed (in Motion)</string>
@@ -302,9 +309,9 @@
     <string name="preferencesCategoryMap">Map</string>
     <string name="preferenceDateFormat">Date Format</string>
     <string name="preferenceTimeFormat">Time Format</string>
-    <string name="preferenceCurrentSpeedTime">Averaged speed time span</string>
-    <string name="preferenceCurrentSpeedAverageTimeSummary">Replace current speed with an average</string>
-    <string name="preferenceCurrentSpeedAverageTimeTitle">Averaged speed</string>
+    <string name="preferenceCurrentSpeedTime">Speed/pace averaging interval</string>
+    <string name="preferenceCurrentSpeedAverageTimeSummary">Smooth current speed and pace over a short time interval</string>
+    <string name="preferenceCurrentSpeedAverageTimeTitle">Averaged speed/pace</string>
     <string name="preferenceFirstDayOfWeek">Week start</string>
     <string name="workoutDiscarded">Workout discarded</string>
     <string name="timeSecondsSingular">Second</string>

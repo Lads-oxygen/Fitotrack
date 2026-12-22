@@ -46,10 +46,11 @@ public class InformationManager {
             information.add(new GPSStatus(context));
             information.add(new Distance(context));
             information.add(new CurrentSpeed(context));
-            information.add(new CurrentPace(context));
             information.add(new AverageSpeedMotion(context));
             information.add(new AverageSpeedTotal(context));
-            information.add(new AveragePace(context));
+            information.add(new CurrentPace(context));
+            information.add(new AveragePace(context, AveragePace.Basis.MOTION));
+            information.add(new AveragePace(context, AveragePace.Basis.TOTAL));
             information.add(new Ascent(context));
         }
         if (workoutType.hasRepetitionCounting()) {

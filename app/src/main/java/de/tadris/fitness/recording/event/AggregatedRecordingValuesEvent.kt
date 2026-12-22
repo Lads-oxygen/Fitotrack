@@ -67,17 +67,13 @@ data class AggregatedRecordingValuesEvent(
 
     val averageSpeedTotal get() = if (totalDuration > 0) distance / (totalDuration / 1000.0) else 0.0 // m/s
 
-    // min/km
-    val averagePaceMotion
-        get() =
-            if (averageSpeedMotion < 0.001) 0.0
-            else (1 / averageSpeedMotion) * 1000 / 60
+    val averagePaceMotion get() = paceFromSpeed(averageSpeedMotion)
+    val averagePaceTotal get() = paceFromSpeed(averageSpeedTotal)
+    val currentPace get() = paceFromSpeed(currentSpeed)
 
-    // min/km
-    val currentPace
-        get() =
-            if (currentSpeed < 0.001) 0.0
-            else (1 / currentSpeed) * 1000 / 60
+    // Convert m/s to min/km. Treat near-zero GPS readings as stationary.
+    private fun paceFromSpeed(speed: Double) =
+        if (speed < 0.001) 0.0 else 1000.0 / speed / 60
 
     val recordedSomething
         get() = if (workoutType.isTimeOnly) activeDuration >= MIN_TIME_ONLY_DURATION_MS

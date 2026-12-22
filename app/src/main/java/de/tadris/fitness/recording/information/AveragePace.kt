@@ -22,19 +22,23 @@ import android.content.Context
 import de.tadris.fitness.R
 import de.tadris.fitness.recording.event.AggregatedRecordingValuesEvent
 
-class AveragePace(context: Context) : RecordingInformation(context) {
+class AveragePace(context: Context, private val basis: Basis) : RecordingInformation(context) {
 
-    override val id = "avg_pace"
+    enum class Basis { MOTION, TOTAL }
+
+    override val id = if (basis == Basis.MOTION) "avg_pace" else "avg_pace_total"
     override val isEnabledByDefault = false
     override fun canBeDisplayed() = true
 
-    override fun getTitle(): String = getString(R.string.workoutPace)
+    override fun getTitle(): String =
+        getString(if (basis == Basis.MOTION) R.string.avgPaceInMotion else R.string.avgPaceTotal)
 
-    override fun getDisplayedText(values: AggregatedRecordingValuesEvent): String {
-        return distanceUnitUtils.getPace(values.averagePaceMotion)
-    }
+    private fun pace(values: AggregatedRecordingValuesEvent) =
+        if (basis == Basis.MOTION) values.averagePaceMotion else values.averagePaceTotal
 
-    override fun getSpokenText(values: AggregatedRecordingValuesEvent): String {
-        return getTitle() + ": " + distanceUnitUtils.getPace(values.averagePaceMotion, true)
-    }
+    override fun getDisplayedText(values: AggregatedRecordingValuesEvent): String =
+        distanceUnitUtils.getPace(pace(values))
+
+    override fun getSpokenText(values: AggregatedRecordingValuesEvent): String =
+        getTitle() + ": " + distanceUnitUtils.getPace(pace(values), true)
 }
